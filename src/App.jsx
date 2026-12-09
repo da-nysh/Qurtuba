@@ -58,9 +58,9 @@ const translations = {
     databaseLoading: "Loading books…", databaseUnavailable: "Database unavailable", retry: "Retry",
     passwordRequired: "Enter the site password to continue.", passwordLabel: "Password", signIn: "Login",
     signingIn: "Verifying…", incorrectPassword: "Incorrect password. Try again.", authUnavailable: "Could not connect to authentication.",
-    authChecking: "Checking access…", logout: "Lock site",
+    authChecking: "Checking access…", logout: "Logout",
     categorySelectError: "Choose a category from the list.", noCategoryMatches: "No categories match.",
-  },
+  }, 
   ur: {
     library: "لائبریری", overview: "جائزہ", catalog: "کتابوں کی فہرست", circulation: "کتابوں کا اجرا",
     archive: "محفوظ شدہ", reports: "رپورٹس", settings: "ترتیبات",
