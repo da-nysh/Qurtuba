@@ -32,7 +32,7 @@ const translations = {
     archive: "Archive", reports: "Reports", settings: "Settings",
     search: "Search titles, authors, ISBN…", welcome: "Library administration", subtitle: "Manage your collection and lending activity.",
     addBook: "Add a book", addItems: "Add Items", manageItems: "Manage Items", totalBooks: "Total books", available: "Available now", checkedOut: "Checked out", members: "Active members",
-    collection: "Your collection", viewAll: "View all", allBooks: "All books", availableOnly: "Available", borrowed: "Borrowed",
+    collection: "Books collection", viewAll: "View all", allBooks: "All books", availableOnly: "Available", borrowed: "Borrowed",
     allCategories: "All categories", sortBy: "Recently added", title: "Title", author: "Author", category: "Category", language: "Language",
     viewOption: "View", large: "Large", content: "Content", details: "Details",
     copies: "Copies", availableCopies: "available", issue: "Issue book", returnBook: "Return", archiveBook: "Archive",
