@@ -973,6 +973,225 @@ h1 { color: #172830; font-size: 25px; letter-spacing: 0; }
   .auth-submit { width: 100%; }
   .auth-error { width: min(320px, calc(100vw - 50px)); }
 }
+
+@media (max-width: 540px) {
+  .sidebar {
+    width: min(250px, 82vw);
+    flex-basis: auto;
+  }
+
+  .topbar {
+    height: 58px;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    flex-wrap: nowrap;
+    gap: 7px;
+    padding: 8px 10px;
+  }
+  .mobile-menu {
+    grid-column: 1;
+    order: initial;
+  }
+  .topbar-search {
+    grid-column: 2;
+    order: initial;
+    width: 100%;
+    flex: none;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid #e7e9ea;
+    border-radius: 6px;
+  }
+  .topbar-search > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .topbar-search input {
+    font-size: 11px;
+  }
+  .topbar-actions {
+    grid-column: 3;
+    order: initial;
+    gap: 5px;
+  }
+  .profile-mini {
+    display: none;
+  }
+  .language-select {
+    width: 38px;
+    height: 34px;
+    justify-content: center;
+    padding: 0;
+  }
+  .language-select .language-globe {
+    display: none;
+  }
+  .language-select select {
+    width: 28px;
+    max-width: 28px;
+    color: transparent;
+  }
+  .language-select option {
+    color: #26343a;
+  }
+  .language-select > svg {
+    display: none;
+  }
+  .topbar-logout {
+    width: 34px;
+    height: 34px;
+  }
+
+  .page-wrap {
+    width: 100%;
+    padding: 14px 12px 16px;
+  }
+  .welcome-row {
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .welcome-copy {
+    min-width: 0;
+    flex: 1;
+  }
+  h1 {
+    overflow-wrap: anywhere;
+    font-size: 20px;
+  }
+  .welcome-copy > p {
+    display: none;
+  }
+  .add-book-button {
+    width: auto;
+    min-height: 36px;
+    align-self: center;
+    flex: 0 0 auto;
+  }
+
+  .stats-grid {
+    gap: 7px;
+  }
+  .stat-card {
+    min-height: 116px;
+  }
+
+  .catalog-heading {
+    margin: 16px 0 10px;
+  }
+  .catalog-titlebar {
+    width: 100%;
+    min-width: 0;
+  }
+  .catalog-titlebar h2 {
+    font-size: 17px;
+  }
+  .catalog-heading .catalog-tools {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .catalog-tools {
+    gap: 6px;
+  }
+  .sort-button,
+  .category-select {
+    min-width: 0;
+  }
+  .view-options {
+    max-width: 100%;
+  }
+  .view-option {
+    padding-inline: 6px;
+  }
+  .catalog-toolbar {
+    margin-bottom: 12px;
+  }
+  .filter-tabs {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .filter-tabs button {
+    font-size: 10px;
+  }
+
+  .book-grid,
+  .book-grid.view-large {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
+  }
+  .book-card-cover,
+  .book-grid.view-large .book-card-cover {
+    max-width: 112px;
+  }
+  .book-card-titles h3,
+  .book-grid.view-large .book-card-titles h3 {
+    font-size: 13px;
+  }
+  .archived-ribbon {
+    inset-inline-start: calc(50% - 56px);
+  }
+
+  .loan-row {
+    gap: 7px;
+  }
+  .loan-details strong {
+    white-space: normal;
+  }
+  .due-badge {
+    min-width: 30px;
+    justify-content: center;
+  }
+
+  .modal-backdrop {
+    align-items: end;
+    padding: 8px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+  }
+  .form-row,
+  .book-details-summary {
+    grid-template-columns: 1fr;
+  }
+  .modal-actions {
+    position: sticky;
+    bottom: -16px;
+    margin-inline: -16px;
+    margin-bottom: -16px;
+    padding: 12px 16px 16px;
+    background: #fff;
+  }
+  .book-details-summary {
+    max-height: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    grid-template-columns: 32px minmax(0, 1fr) 72px;
+  }
+  .language-select,
+  .topbar-logout {
+    width: 32px;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .book-grid,
+  .book-grid.view-large {
+    gap-inline: 8px;
+  }
+  .category-select {
+    max-width: 110px;
+  }
+}
 .profile-mini { color: var(--green); }
 .profile-mini:hover { color: var(--green-dark); }
 
