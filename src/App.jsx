@@ -52,6 +52,9 @@ const translations = {
     emptyLoans: "No books are currently on loan.", menu: "Open menu", close: "Close", languageLabel: "Interface language",
     membersWithLoans: "members with current loans",
     databaseLoading: "Loading books…", databaseUnavailable: "Database unavailable", retry: "Retry",
+    passwordRequired: "Enter the site password to continue.", passwordLabel: "Password", signIn: "Unlock library",
+    signingIn: "Verifying…", incorrectPassword: "Incorrect password. Try again.", authUnavailable: "Could not connect to authentication.",
+    authChecking: "Checking access…", logout: "Lock site",
     categorySelectError: "Choose a category from the list.", noCategoryMatches: "No categories match.",
   },
   ur: {
@@ -83,6 +86,9 @@ const translations = {
     emptyLoans: "فی الحال کوئی کتاب جاری نہیں۔", menu: "مینو کھولیں", close: "بند کریں", languageLabel: "انٹرفیس کی زبان",
     membersWithLoans: "موجودہ اجرا والے اراکین",
     databaseLoading: "کتابیں لوڈ ہو رہی ہیں…", databaseUnavailable: "ڈیٹابیس سے رابطہ نہیں ہو سکا۔", retry: "دوبارہ کوشش کریں",
+    passwordRequired: "جاری رکھنے کے لیے سائٹ کا پاس ورڈ درج کریں۔", passwordLabel: "پاس ورڈ", signIn: "لائبریری کھولیں",
+    signingIn: "تصدیق ہو رہی ہے…", incorrectPassword: "پاس ورڈ درست نہیں۔ دوبارہ کوشش کریں۔", authUnavailable: "تصدیق سے رابطہ نہیں ہو سکا۔",
+    authChecking: "رسائی کی جانچ ہو رہی ہے…", logout: "سائٹ مقفل کریں",
     categorySelectError: "فہرست سے زمرہ منتخب کریں۔", noCategoryMatches: "کوئی زمرہ نہیں ملا۔",
   },
   ar: {
@@ -114,6 +120,9 @@ const translations = {
     emptyLoans: "لا توجد كتب مُعارة حاليًا.", menu: "افتح القائمة", close: "إغلاق", languageLabel: "لغة الواجهة",
     membersWithLoans: "أعضاء لديهم إعارات حالية",
     databaseLoading: "جارٍ تحميل الكتب…", databaseUnavailable: "تعذر الاتصال بقاعدة البيانات.", retry: "إعادة المحاولة",
+    passwordRequired: "أدخل كلمة مرور الموقع للمتابعة.", passwordLabel: "كلمة المرور", signIn: "فتح المكتبة",
+    signingIn: "جارٍ التحقق…", incorrectPassword: "كلمة المرور غير صحيحة. حاول مرة أخرى.", authUnavailable: "تعذر الاتصال بخدمة المصادقة.",
+    authChecking: "جارٍ التحقق من الوصول…", logout: "قفل الموقع",
     categorySelectError: "اختر تصنيفًا من القائمة.", noCategoryMatches: "لا توجد تصنيفات مطابقة.",
   },
 };
@@ -286,6 +295,11 @@ function SearchableSelect({ id, name, options, defaultValue, label, noMatches })
 
 function App() {
   const [books, setBooks] = useState([]);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [password, setPassword] = useState("");
   const [booksLoading, setBooksLoading] = useState(true);
   const [databaseError, setDatabaseError] = useState("");
   const [language, setLanguage] = useState(() => localStorage.getItem("dar-al-ilm-language") || "en");
@@ -314,10 +328,35 @@ function App() {
 
   useEffect(() => {
     let cancelled = false;
+    fetch("/api/auth/session")
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Authentication request failed.");
+        if (!cancelled) setAuthenticated(result.authenticated === true);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("Could not check site authentication.", error);
+          setAuthError(t.authUnavailable);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAuthLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) return undefined;
+    let cancelled = false;
     const fetchBooks = async () => {
       try {
         const response = await fetch("/api/books");
         const savedBooks = await response.json();
+        if (response.status === 401) {
+          if (!cancelled) setAuthenticated(false);
+          return;
+        }
         if (!response.ok) throw new Error(savedBooks.error || "Database request failed.");
         if (!Array.isArray(savedBooks)) throw new Error("Database returned an invalid book collection.");
         try {
@@ -337,7 +376,41 @@ function App() {
     };
     fetchBooks();
     return () => { cancelled = true; };
-  }, []);
+  }, [authenticated]);
+
+  const submitLogin = async (event) => {
+    event.preventDefault();
+    setAuthSubmitting(true);
+    setAuthError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(response.status === 401 ? t.incorrectPassword : result.error || t.authUnavailable);
+      setPassword("");
+      setAuthenticated(true);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : t.authUnavailable);
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Could not lock the site.");
+      setAuthenticated(false);
+      setBooks([]);
+      setDatabaseError("");
+    } catch (error) {
+      console.error("Could not end the site session.", error);
+      notify(t.authUnavailable);
+    }
+  };
 
   const saveBooks = async (updated) => {
     if (booksLoading || databaseError) {
@@ -351,6 +424,10 @@ function App() {
         body: JSON.stringify(updated),
       });
       const savedBooks = await response.json();
+      if (response.status === 401) {
+        setAuthenticated(false);
+        return false;
+      }
       if (!response.ok) throw new Error(savedBooks.error || "Database request failed.");
       if (!Array.isArray(savedBooks)) throw new Error("Database returned an invalid book collection.");
       setBooks(savedBooks);
@@ -577,6 +654,29 @@ function App() {
     </div>
   );
 
+  if (authLoading) {
+    return <main className="auth-page" dir={isRtl ? "rtl" : "ltr"}><p role="status">{t.authChecking}</p></main>;
+  }
+
+  if (!authenticated) {
+    return (
+      <main className="auth-page" dir={isRtl ? "rtl" : "ltr"}>
+        <form className="auth-card" onSubmit={submitLogin}>
+          <div className="auth-brand"><img src={libraryLogo} alt="" /><span><strong>Qurtuba</strong><small>{t.library}</small></span></div>
+          <h1>{t.passwordRequired}</h1>
+          <label className="auth-field">
+            <span>{t.passwordLabel}</span>
+            <input autoComplete="current-password" autoFocus type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </label>
+          {authError && <p className="auth-error" role="alert">{authError}</p>}
+          <button className="primary-button auth-submit" type="submit" disabled={authSubmitting}>
+            {authSubmitting ? t.signingIn : t.signIn}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   return (
     <div className={`app-shell${isRtl ? " rtl" : ""}`} dir={isRtl ? "rtl" : "ltr"}>
       <aside className={`sidebar${mobileNav ? " sidebar-open" : ""}`}>
@@ -625,7 +725,7 @@ function App() {
           <div className="topbar-actions">
             <label className="language-select"><span className="language-globe">文</span><select aria-label={t.languageLabel} value={language} onChange={(event) => { setLanguage(event.target.value); localStorage.setItem("dar-al-ilm-language", event.target.value); }}><option value="en">English</option><option value="ur">اردو</option><option value="ar">العربية</option></select><ChevronDown size={13} /></label>
             <span className="topbar-divider" />
-            <button className="profile-mini" type="button" onClick={() => setModal({ type: "language" })}><span className="avatar avatar-small">A</span><span>Admin</span><ChevronDown size={14} /></button>
+            <button className="profile-mini" type="button" onClick={logout} title={t.logout}><span className="avatar avatar-small">A</span><span>{t.logout}</span></button>
           </div>
         </header>
 

@@ -1,4 +1,5 @@
 import { createSupabaseStore } from "../server/supabase-store.js";
+import { hasValidSession } from "../server/auth.js";
 
 const supabaseStore = createSupabaseStore();
 
@@ -83,6 +84,11 @@ export default async function handler(request, response) {
   }
 
   try {
+    if (!hasValidSession(request)) {
+      sendJson(response, 401, { error: "Authentication required." });
+      return;
+    }
+
     if (request.method === "PUT") {
       await supabaseStore.replaceBooks(validateBooks(await readJson(request)));
     }

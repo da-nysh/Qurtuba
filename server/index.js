@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createSupabaseStore } from "./supabase-store.js";
+import { clearSessionCookie, createSessionCookie, hasValidSession, verifySitePassword } from "./auth.js";
 
 const supabaseStore = createSupabaseStore();
 let database = null;
@@ -196,12 +197,60 @@ function sendJson(response, statusCode, value) {
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, "http://localhost").pathname;
+  if (pathname === "/api/auth/login") {
+    if (request.method !== "POST") {
+      response.setHeader("Allow", "POST");
+      sendJson(response, 405, { error: "Method not allowed." });
+      return;
+    }
+    try {
+      const body = await readJson(request);
+      if (!verifySitePassword(body?.password)) {
+        sendJson(response, 401, { error: "Incorrect password." });
+        return;
+      }
+      response.setHeader("Set-Cookie", createSessionCookie());
+      sendJson(response, 200, { authenticated: true });
+    } catch (error) {
+      console.error("Site login is not configured.", error);
+      sendJson(response, 500, { error: "Site authentication is not configured correctly." });
+    }
+    return;
+  }
+  if (pathname === "/api/auth/session") {
+    if (request.method !== "GET") {
+      response.setHeader("Allow", "GET");
+      sendJson(response, 405, { error: "Method not allowed." });
+      return;
+    }
+    try {
+      sendJson(response, 200, { authenticated: hasValidSession(request) });
+    } catch (error) {
+      console.error("Site authentication is not configured.", error);
+      sendJson(response, 500, { error: "Site authentication is not configured correctly." });
+    }
+    return;
+  }
+  if (pathname === "/api/auth/logout") {
+    if (request.method !== "POST") {
+      response.setHeader("Allow", "POST");
+      sendJson(response, 405, { error: "Method not allowed." });
+      return;
+    }
+    response.setHeader("Set-Cookie", clearSessionCookie());
+    sendJson(response, 200, { authenticated: false });
+    return;
+  }
   if (pathname !== "/api/books") {
     sendJson(response, 404, { error: "Not found." });
     return;
   }
 
   try {
+    if (!hasValidSession(request)) {
+      sendJson(response, 401, { error: "Authentication required." });
+      return;
+    }
     if (request.method === "GET") {
       sendJson(response, 200, await readBooks());
       return;
