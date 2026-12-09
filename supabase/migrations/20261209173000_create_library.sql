@@ -38,8 +38,8 @@ declare
   book_position integer := 0;
   loan_position integer;
 begin
-  delete from public.loans;
-  delete from public.books;
+  delete from public.loans where id is not null;
+  delete from public.books where id is not null;
 
   for book in
     select value
