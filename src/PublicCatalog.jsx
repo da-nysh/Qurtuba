@@ -228,8 +228,7 @@ function PublicCatalog() {
       </section>
 
       {!loading && !error && !query.trim() && recentBooks.length > 0 && (
-        <section className="public-recent" aria-labelledby="public-recent-heading">
-          <h1 id="public-recent-heading">{text.recentlyAdded}</h1>
+        <section className="public-recent" aria-label={text.recentlyAdded}>
           <div className="public-recent-grid">
             {recentBooks.map((book, index) => (
               <article
