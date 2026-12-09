@@ -11,7 +11,17 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal. The development command starts both the frontend and the local database API. The SQLite database is created at `data/library.sqlite` and starts empty. Books, covers, archive status, and loans persist there across restarts. The app removes the previous browser-local book data after it successfully connects to SQLite.
+Open the Vite URL shown in the terminal. The development command starts both the frontend and the local database API.
+
+The app supports Supabase or a local SQLite fallback. To use Supabase:
+
+1. Create a Supabase project.
+2. Run `supabase/migrations/20261209173000_create_library.sql` in the Supabase SQL editor.
+3. Copy `.env.example` to `.env`.
+4. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+5. Add the same environment variables to Vercel.
+
+Keep the service-role key only on the server. Never expose it as a `VITE_` variable. If Supabase variables are not configured, the local SQLite database is used and is created at `data/library.sqlite`.
 
 To run a production build locally:
 

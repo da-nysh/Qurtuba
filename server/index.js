@@ -2,58 +2,69 @@ import { createServer } from "node:http";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createSupabaseStore } from "./supabase-store.js";
 
-const databasePath = resolve(process.env.LIBRARY_DB_PATH || "data/library.sqlite");
-mkdirSync(dirname(databasePath), { recursive: true });
+const supabaseStore = createSupabaseStore();
+let database = null;
+let booksQuery = null;
+let loansQuery = null;
+let databasePath = null;
 
-const database = new DatabaseSync(databasePath);
-database.exec(`
-  PRAGMA foreign_keys = ON;
-  CREATE TABLE IF NOT EXISTS books (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    author TEXT NOT NULL,
-    isbn TEXT NOT NULL DEFAULT '',
-    volumes TEXT NOT NULL DEFAULT '',
-    publisher TEXT NOT NULL DEFAULT '',
-    researcher TEXT NOT NULL DEFAULT '',
-    category TEXT NOT NULL,
-    language TEXT NOT NULL,
-    copies INTEGER NOT NULL CHECK (copies > 0),
-    archived INTEGER NOT NULL DEFAULT 0,
-    cover TEXT,
-    color TEXT NOT NULL,
-    position INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS loans (
-    id TEXT NOT NULL,
-    book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
-    borrower TEXT NOT NULL,
-    due_date TEXT NOT NULL,
-    position INTEGER NOT NULL,
-    PRIMARY KEY (book_id, id)
-  );
-`);
+if (!supabaseStore) {
+  databasePath = resolve(process.env.LIBRARY_DB_PATH || "data/library.sqlite");
+  mkdirSync(dirname(databasePath), { recursive: true });
 
-const bookColumns = new Set(database.prepare("PRAGMA table_info(books)").all().map((column) => column.name));
-for (const column of ["volumes", "publisher", "researcher"]) {
-  if (!bookColumns.has(column)) {
-    database.exec(`ALTER TABLE books ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+  database = new DatabaseSync(databasePath);
+  database.exec(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS books (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      author TEXT NOT NULL,
+      isbn TEXT NOT NULL DEFAULT '',
+      volumes TEXT NOT NULL DEFAULT '',
+      publisher TEXT NOT NULL DEFAULT '',
+      researcher TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL,
+      language TEXT NOT NULL,
+      copies INTEGER NOT NULL CHECK (copies > 0),
+      archived INTEGER NOT NULL DEFAULT 0,
+      cover TEXT,
+      color TEXT NOT NULL,
+      position INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS loans (
+      id TEXT NOT NULL,
+      book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+      borrower TEXT NOT NULL,
+      due_date TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      PRIMARY KEY (book_id, id)
+    );
+  `);
+
+  const bookColumns = new Set(database.prepare("PRAGMA table_info(books)").all().map((column) => column.name));
+  for (const column of ["volumes", "publisher", "researcher"]) {
+    if (!bookColumns.has(column)) {
+      database.exec(`ALTER TABLE books ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+    }
   }
+
+  booksQuery = database.prepare(`
+    SELECT id, title, author, isbn, volumes, publisher, researcher, category, language, copies, archived, cover, color
+    FROM books
+    ORDER BY position
+  `);
+  loansQuery = database.prepare(`
+    SELECT id, book_id AS bookId, borrower, due_date AS dueDate
+    FROM loans
+    ORDER BY position
+  `);
 }
 
-const booksQuery = database.prepare(`
-  SELECT id, title, author, isbn, volumes, publisher, researcher, category, language, copies, archived, cover, color
-  FROM books
-  ORDER BY position
-`);
-const loansQuery = database.prepare(`
-  SELECT id, book_id AS bookId, borrower, due_date AS dueDate
-  FROM loans
-  ORDER BY position
-`);
+async function readBooks() {
+  if (supabaseStore) return supabaseStore.readBooks();
 
-function readBooks() {
   const loansByBook = new Map();
   for (const loan of loansQuery.all()) {
     const loans = loansByBook.get(loan.bookId) || [];
@@ -141,7 +152,12 @@ function validateBooks(value) {
   });
 }
 
-function replaceBooks(books) {
+async function replaceBooks(books) {
+  if (supabaseStore) {
+    await supabaseStore.replaceBooks(books);
+    return;
+  }
+
   const insertBook = database.prepare(`
     INSERT INTO books (id, title, author, isbn, volumes, publisher, researcher, category, language, copies, archived, cover, color, position)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -187,12 +203,12 @@ const server = createServer(async (request, response) => {
 
   try {
     if (request.method === "GET") {
-      sendJson(response, 200, readBooks());
+      sendJson(response, 200, await readBooks());
       return;
     }
     if (request.method === "PUT") {
-      replaceBooks(validateBooks(await readJson(request)));
-      sendJson(response, 200, readBooks());
+      await replaceBooks(validateBooks(await readJson(request)));
+      sendJson(response, 200, await readBooks());
       return;
     }
     sendJson(response, 405, { error: "Method not allowed." });
@@ -208,12 +224,16 @@ const server = createServer(async (request, response) => {
 const port = Number(process.env.API_PORT || 3001);
 server.listen(port, "127.0.0.1", () => {
   console.log(`Library database API listening on http://127.0.0.1:${port}`);
-  console.log(`SQLite database: ${databasePath}`);
+  if (supabaseStore) {
+    console.log("Supabase database configured.");
+  } else {
+    console.log(`SQLite database: ${databasePath}`);
+  }
 });
 
 function shutdown() {
   server.close(() => {
-    database.close();
+    if (database) database.close();
     process.exit(0);
   });
 }
