@@ -19,7 +19,7 @@ The app supports Supabase or a local SQLite fallback. To use Supabase:
 2. Run `supabase/migrations/20261209173000_create_library.sql` in the Supabase SQL editor.
 3. Copy `.env.example` to `.env`.
 4. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-5. Set `SITE_PASSWORD` and generate a random `SITE_SESSION_SECRET` of at least 32 characters.
+5. Set `SITE_USERNAME`, `SITE_PASSWORD`, and generate a random `SITE_SESSION_SECRET` of at least 32 characters.
 6. Add all four environment variables to Vercel.
 
 The app and its books API require the shared site password. Sessions use an HTTP-only cookie and expire after 12 hours. Configure the password and session secret in local `.env` and Vercel environment variables; never expose them as `VITE_` variables. Keep the Supabase service-role key only on the server. If Supabase variables are not configured, the local SQLite database is used and is created at `data/library.sqlite`.

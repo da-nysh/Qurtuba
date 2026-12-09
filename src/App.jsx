@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import libraryLogo from "./assets/library-logo.png";
+import loginLogo from "./assets/qurtuba-logo.png";
 import {
   Archive,
   ArrowDownWideNarrow,
@@ -11,6 +12,8 @@ import {
   ChevronDown,
   ChevronLeft,
   Clock3,
+  Eye,
+  EyeOff,
   ImagePlus,
   Library,
   ListFilter,
@@ -52,7 +55,7 @@ const translations = {
     emptyLoans: "No books are currently on loan.", menu: "Open menu", close: "Close", languageLabel: "Interface language",
     membersWithLoans: "members with current loans",
     databaseLoading: "Loading books…", databaseUnavailable: "Database unavailable", retry: "Retry",
-    passwordRequired: "Enter the site password to continue.", passwordLabel: "Password", signIn: "Unlock library",
+    passwordRequired: "Enter the site password to continue.", passwordLabel: "Password", signIn: "Login",
     signingIn: "Verifying…", incorrectPassword: "Incorrect password. Try again.", authUnavailable: "Could not connect to authentication.",
     authChecking: "Checking access…", logout: "Lock site",
     categorySelectError: "Choose a category from the list.", noCategoryMatches: "No categories match.",
@@ -299,7 +302,9 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [booksLoading, setBooksLoading] = useState(true);
   const [databaseError, setDatabaseError] = useState("");
   const [language, setLanguage] = useState(() => localStorage.getItem("dar-al-ilm-language") || "en");
@@ -332,7 +337,10 @@ function App() {
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Authentication request failed.");
-        if (!cancelled) setAuthenticated(result.authenticated === true);
+        if (!cancelled) {
+          setAuthenticated(result.authenticated === true);
+          setUsername(result.username || "");
+        }
       })
       .catch((error) => {
         if (!cancelled) {
@@ -386,11 +394,12 @@ function App() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(response.status === 401 ? t.incorrectPassword : result.error || t.authUnavailable);
       setPassword("");
+      setUsername(result.username || username);
       setAuthenticated(true);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : t.authUnavailable);
@@ -404,6 +413,7 @@ function App() {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Could not lock the site.");
       setAuthenticated(false);
+      setUsername("");
       setBooks([]);
       setDatabaseError("");
     } catch (error) {
@@ -662,16 +672,37 @@ function App() {
     return (
       <main className="auth-page" dir={isRtl ? "rtl" : "ltr"}>
         <form className="auth-card" onSubmit={submitLogin}>
-          <div className="auth-brand"><img src={libraryLogo} alt="" /><span><strong>Qurtuba</strong><small>{t.library}</small></span></div>
-          <h1>{t.passwordRequired}</h1>
-          <label className="auth-field">
-            <span>{t.passwordLabel}</span>
-            <input autoComplete="current-password" autoFocus type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <div className="auth-brand"><img src={loginLogo} alt="" /><span><strong>{language === "ur" ? "قرطبہ" : language === "ar" ? "قرطبة" : "Qurtuba"}</strong><small>{t.library}</small></span></div>
+          <label className="auth-language-select">
+            <span aria-hidden="true">文</span>
+            <select aria-label={t.languageLabel} value={language} onChange={(event) => {
+              setLanguage(event.target.value);
+              localStorage.setItem("dar-al-ilm-language", event.target.value);
+            }}>
+              <option value="en">English</option>
+              <option value="ur">اردو</option>
+              <option value="ar">العربية</option>
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
           </label>
-          {authError && <p className="auth-error" role="alert">{authError}</p>}
-          <button className="primary-button auth-submit" type="submit" disabled={authSubmitting}>
-            {authSubmitting ? t.signingIn : t.signIn}
-          </button>
+          <div className="auth-form">
+            <h1>Library Managment</h1>
+            <label className="auth-field auth-username-field">
+              <span className="auth-label">Username</span>
+              <input autoComplete="username" aria-label="Username" value={username} onChange={(event) => setUsername(event.target.value)} required />
+            </label>
+            <label className="auth-field auth-password-field">
+              <span className="auth-label">{t.passwordLabel}</span>
+              <input autoComplete="current-password" autoFocus type={passwordVisible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button className="auth-password-toggle" type="button" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? "Hide password" : "Show password"}>
+                {passwordVisible ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </label>
+            {authError && <p className="auth-error" role="alert">{authError}</p>}
+            <button className="primary-button auth-submit" type="submit" disabled={authSubmitting}>
+              {authSubmitting ? t.signingIn : t.signIn}
+            </button>
+          </div>
         </form>
       </main>
     );
@@ -707,8 +738,8 @@ function App() {
           <div className="sidebar-divider" />
           <button className="nav-item" type="button" onClick={() => setModal({ type: "language" })}><Settings size={17} /><span>{t.settings}</span></button>
           <div className="profile-card">
-            <div className="avatar">A</div>
-            <div className="profile-info"><strong>Admin</strong><span>Library admin</span></div>
+            <div className="avatar">{(username || "Admin").charAt(0).toUpperCase()}</div>
+            <div className="profile-info"><strong>{username || "Admin"}</strong><span>Library admin</span></div>
           </div>
         </div>
       </aside>
@@ -725,7 +756,7 @@ function App() {
           <div className="topbar-actions">
             <label className="language-select"><span className="language-globe">文</span><select aria-label={t.languageLabel} value={language} onChange={(event) => { setLanguage(event.target.value); localStorage.setItem("dar-al-ilm-language", event.target.value); }}><option value="en">English</option><option value="ur">اردو</option><option value="ar">العربية</option></select><ChevronDown size={13} /></label>
             <span className="topbar-divider" />
-            <button className="profile-mini" type="button" onClick={logout} title={t.logout}><span className="avatar avatar-small">A</span><span>{t.logout}</span></button>
+            <button className="profile-mini" type="button" onClick={logout} title={t.logout}><span className="avatar avatar-small">{(username || "Admin").charAt(0).toUpperCase()}</span><span>{username || t.logout}</span></button>
           </div>
         </header>
 

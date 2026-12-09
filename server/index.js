@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createSupabaseStore } from "./supabase-store.js";
-import { clearSessionCookie, createSessionCookie, hasValidSession, verifySitePassword } from "./auth.js";
+import { clearSessionCookie, createSessionCookie, getSession, verifySiteCredentials } from "./auth.js";
 
 const supabaseStore = createSupabaseStore();
 let database = null;
@@ -205,12 +205,13 @@ const server = createServer(async (request, response) => {
     }
     try {
       const body = await readJson(request);
-      if (!verifySitePassword(body?.password)) {
-        sendJson(response, 401, { error: "Incorrect password." });
+      const username = String(body?.username || "").trim();
+      if (!verifySiteCredentials(username, body?.password)) {
+        sendJson(response, 401, { error: "Incorrect username or password." });
         return;
       }
-      response.setHeader("Set-Cookie", createSessionCookie());
-      sendJson(response, 200, { authenticated: true });
+      response.setHeader("Set-Cookie", createSessionCookie(username));
+      sendJson(response, 200, { authenticated: true, username });
     } catch (error) {
       console.error("Site login is not configured.", error);
       sendJson(response, 500, { error: "Site authentication is not configured correctly." });
@@ -224,7 +225,11 @@ const server = createServer(async (request, response) => {
       return;
     }
     try {
-      sendJson(response, 200, { authenticated: hasValidSession(request) });
+      const session = getSession(request);
+      sendJson(response, 200, {
+        authenticated: Boolean(session),
+        username: session?.username || "",
+      });
     } catch (error) {
       console.error("Site authentication is not configured.", error);
       sendJson(response, 500, { error: "Site authentication is not configured correctly." });

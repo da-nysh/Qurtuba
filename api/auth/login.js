@@ -1,4 +1,4 @@
-import { createSessionCookie, verifySitePassword } from "../../server/auth.js";
+import { createSessionCookie, verifySiteCredentials } from "../../server/auth.js";
 
 function sendJson(response, statusCode, value) {
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -14,13 +14,14 @@ export default function handler(request, response) {
   }
 
   try {
-    if (!verifySitePassword(request.body?.password)) {
-      sendJson(response, 401, { error: "Incorrect password." });
+    const username = String(request.body?.username || "").trim();
+    if (!verifySiteCredentials(username, request.body?.password)) {
+      sendJson(response, 401, { error: "Incorrect username or password." });
       return;
     }
 
-    response.setHeader("Set-Cookie", createSessionCookie());
-    sendJson(response, 200, { authenticated: true });
+    response.setHeader("Set-Cookie", createSessionCookie(username));
+    sendJson(response, 200, { authenticated: true, username });
   } catch (error) {
     console.error("Site login is not configured.", error);
     sendJson(response, 500, { error: "Site authentication is not configured correctly." });
