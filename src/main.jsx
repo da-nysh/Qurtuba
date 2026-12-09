@@ -6,7 +6,7 @@ import "./styles.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    {window.location.hostname === "library.qurtaba.rewaya-edu.site" || window.location.pathname === "/search"
+    {window.location.hostname.startsWith("library.") || window.location.pathname === "/search"
       ? <PublicCatalog />
       : <App />}
   </React.StrictMode>,
