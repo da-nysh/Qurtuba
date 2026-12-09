@@ -22,7 +22,7 @@ The app supports Supabase or a local SQLite fallback. To use Supabase:
 5. Set `SITE_USERNAME`, `SITE_PASSWORD`, and generate a random `SITE_SESSION_SECRET` of at least 32 characters.
 6. Add all four environment variables to Vercel.
 
-The app and its books API require the shared site password. Sessions use an HTTP-only cookie and expire after 12 hours. Configure the password and session secret in local `.env` and Vercel environment variables; never expose them as `VITE_` variables. Keep the Supabase service-role key only on the server. If Supabase variables are not configured, the local SQLite database is used and is created at `data/library.sqlite`.
+The management app and its books API require the shared site password. Sessions use an HTTP-only cookie and expire after 12 hours. The public catalog API (`/api/catalog`) returns non-archived book details for public search without exposing loans. Configure the password and session secret in local `.env` and Vercel environment variables; never expose them as `VITE_` variables. Keep the Supabase service-role key only on the server. If Supabase variables are not configured, the local SQLite database is used and is created at `data/library.sqlite`.
 
 To run a production build locally:
 

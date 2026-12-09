@@ -246,6 +246,25 @@ const server = createServer(async (request, response) => {
     sendJson(response, 200, { authenticated: false });
     return;
   }
+  if (pathname === "/api/catalog") {
+    if (request.method !== "GET") {
+      response.setHeader("Allow", "GET");
+      sendJson(response, 405, { error: "Method not allowed." });
+      return;
+    }
+    try {
+      const books = await readBooks();
+      sendJson(response, 200, books
+        .filter((book) => !book.archived)
+        .map(({ id, title, author, isbn, volumes, publisher, category, language, cover }) => ({
+          id, title, author, isbn, volumes, publisher, category, language, cover,
+        })));
+    } catch (error) {
+      console.error("Could not load the public library catalog.", error);
+      sendJson(response, 500, { error: "The library catalog could not be loaded." });
+    }
+    return;
+  }
   if (pathname !== "/api/books") {
     sendJson(response, 404, { error: "Not found." });
     return;
