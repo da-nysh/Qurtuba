@@ -1,6 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { BookOpen, Languages, Search, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, Check, ChevronDown, Languages, Search, X } from "lucide-react";
 import loginLogo from "./assets/qurtuba-logo.png";
+
+const languageOptions = [
+  { value: "en", label: "English" },
+  { value: "ur", label: "اردو" },
+  { value: "ar", label: "العربية" },
+];
 
 const catalogText = {
   en: {
@@ -49,11 +55,38 @@ function PublicCatalog() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [language, setLanguage] = useState(() => {
     const savedLanguage = localStorage.getItem("dar-al-ilm-language");
     return Object.prototype.hasOwnProperty.call(catalogText, savedLanguage) ? savedLanguage : "en";
   });
+  const languageSelectorRef = useRef(null);
+  const languageTriggerRef = useRef(null);
   const text = catalogText[language];
+  const selectedLanguage = languageOptions.find((option) => option.value === language);
+
+  useEffect(() => {
+    if (!languageMenuOpen) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (!languageSelectorRef.current?.contains(event.target)) setLanguageMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setLanguageMenuOpen(false);
+        languageTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    languageSelectorRef.current?.querySelector('[aria-checked="true"]')?.focus();
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [languageMenuOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +128,21 @@ function PublicCatalog() {
     });
   }, [books, query]);
 
+  const handleLanguageMenuKeyDown = (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+
+    const options = Array.from(event.currentTarget.querySelectorAll('[role="menuitemradio"]'));
+    const currentIndex = options.indexOf(document.activeElement);
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? options.length - 1
+        : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+
+    event.preventDefault();
+    options[nextIndex]?.focus();
+  };
+
   return (
     <main className="public-search-page" dir={language === "en" ? "ltr" : "rtl"}>
       <header className="public-search-header">
@@ -102,22 +150,55 @@ function PublicCatalog() {
           <img src={loginLogo} alt="" />
           <span><strong>Qurtuba</strong><small>Library</small></span>
         </a>
-        <label className="public-language-select">
+        <div className={`public-language-select${languageMenuOpen ? " is-open" : ""}`} ref={languageSelectorRef}>
           <Languages size={15} aria-hidden="true" />
-          <select
-            aria-label={text.language}
-            value={language}
-            onChange={(event) => {
-              const nextLanguage = event.target.value;
-              setLanguage(nextLanguage);
-              localStorage.setItem("dar-al-ilm-language", nextLanguage);
-            }}
+          <button
+            ref={languageTriggerRef}
+            className="public-language-trigger"
+            type="button"
+            aria-label={`${text.language}: ${selectedLanguage.label}`}
+            aria-expanded={languageMenuOpen}
+            aria-controls="public-language-menu"
+            onClick={() => setLanguageMenuOpen((open) => !open)}
           >
-            <option value="en">English</option>
-            <option value="ur">اردو</option>
-            <option value="ar">العربية</option>
-          </select>
-        </label>
+            <span>{selectedLanguage.label}</span>
+            <ChevronDown className="public-language-chevron" size={14} aria-hidden="true" />
+          </button>
+          {languageMenuOpen && (
+            <div
+              className="public-language-menu"
+              id="public-language-menu"
+              role="menu"
+              aria-label={text.language}
+              onKeyDown={handleLanguageMenuKeyDown}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setLanguageMenuOpen(false);
+              }}
+            >
+              {languageOptions.map((option) => {
+                const isSelected = option.value === language;
+                return (
+                  <button
+                    className="public-language-option"
+                    key={option.value}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      setLanguage(option.value);
+                      localStorage.setItem("dar-al-ilm-language", option.value);
+                      setLanguageMenuOpen(false);
+                      languageTriggerRef.current?.focus();
+                    }}
+                  >
+                    <span>{option.label}</span>
+                    {isSelected && <Check size={15} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </header>
 
       <section className="public-search-hero">
