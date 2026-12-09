@@ -15,6 +15,7 @@ const catalogText = {
     description: "Search the collection by book title, author, or subject.",
     searchLabel: "Search books and authors",
     placeholder: "Search books, authors, subjects...",
+    recentlyAdded: "Recently added",
     loading: "Loading the library collection…",
     loadError: "The library catalog could not be loaded.",
     bookCount: (count) => `${count} ${count === 1 ? "book" : "books"} found`,
@@ -28,6 +29,7 @@ const catalogText = {
     description: "کتاب کے عنوان، مصنف یا موضوع سے ذخیرے میں تلاش کریں۔",
     searchLabel: "کتابیں اور مصنفین تلاش کریں",
     placeholder: "کتابیں، مصنفین، موضوعات تلاش کریں...",
+    recentlyAdded: "حال ہی میں شامل کردہ",
     loading: "کتابوں کا ذخیرہ لوڈ ہو رہا ہے…",
     loadError: "لائبریری کی فہرست لوڈ نہیں ہو سکی۔",
     bookCount: (count) => `${count} کتابیں ملیں`,
@@ -41,6 +43,7 @@ const catalogText = {
     description: "ابحث في المجموعة بعنوان الكتاب أو المؤلف أو الموضوع.",
     searchLabel: "ابحث عن الكتب والمؤلفين",
     placeholder: "ابحث عن الكتب والمؤلفين والموضوعات...",
+    recentlyAdded: "أُضيفت حديثًا",
     loading: "جارٍ تحميل مجموعة المكتبة…",
     loadError: "تعذّر تحميل فهرس المكتبة.",
     bookCount: (count) => `تم العثور على ${count} كتاب`,
@@ -127,6 +130,7 @@ function PublicCatalog() {
       return terms.every((term) => searchableText.includes(term));
     });
   }, [books, query]);
+  const recentBooks = useMemo(() => books.slice(0, 4), [books]);
 
   const handleLanguageMenuKeyDown = (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -222,6 +226,36 @@ function PublicCatalog() {
           )}
         </form>
       </section>
+
+      {!loading && !error && !query.trim() && recentBooks.length > 0 && (
+        <section className="public-recent" aria-labelledby="public-recent-heading">
+          <h1 id="public-recent-heading">{text.recentlyAdded}</h1>
+          <div className="public-recent-grid">
+            {recentBooks.map((book, index) => (
+              <article
+                className="public-recent-card"
+                key={book.id}
+                style={{ animationDelay: `${index * 80}ms` }}
+              >
+                <div className="public-recent-cover">
+                  {book.cover ? (
+                    <img src={book.cover} alt={`Cover of ${book.title}`} loading="lazy" />
+                  ) : (
+                    <div className="public-book-cover-placeholder" aria-hidden="true">
+                      <BookOpen size={30} />
+                    </div>
+                  )}
+                </div>
+                <div className="public-recent-info">
+                  {book.category && <span className="public-recent-category">{book.category}</span>}
+                  <h2>{book.title}</h2>
+                  {book.author && <p>{book.author}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="public-search-results" aria-live="polite" aria-busy={loading}>
         {loading && <div className="public-search-feedback" role="status">{text.loading}</div>}
