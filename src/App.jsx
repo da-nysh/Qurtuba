@@ -317,6 +317,7 @@ function App() {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [coverPreview, setCoverPreview] = useState("");
   const [coverError, setCoverError] = useState("");
   const [isDraggingCover, setIsDraggingCover] = useState(false);
@@ -409,6 +410,7 @@ function App() {
   };
 
   const logout = async () => {
+    setProfileMenuOpen(false);
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error("Could not lock the site.");
@@ -756,7 +758,29 @@ function App() {
           <div className="topbar-actions">
             <label className="language-select"><span className="language-globe">文</span><select aria-label={t.languageLabel} value={language} onChange={(event) => { setLanguage(event.target.value); localStorage.setItem("dar-al-ilm-language", event.target.value); }}><option value="en">English</option><option value="ur">اردو</option><option value="ar">العربية</option></select><ChevronDown size={13} /></label>
             <span className="topbar-divider" />
-            <button className="profile-mini" type="button" onClick={logout} title={t.logout}><span className="avatar avatar-small">{(username || "Admin").charAt(0).toUpperCase()}</span><span>{username || t.logout}</span></button>
+            <div
+              className="profile-menu"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setProfileMenuOpen(false);
+              }}
+            >
+              <button
+                className="profile-mini"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((open) => !open)}
+              >
+                <span className="avatar avatar-small">{(username || "Admin").charAt(0).toUpperCase()}</span>
+                <span>{username || "Admin"}</span>
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+              {profileMenuOpen && (
+                <div className="profile-dropdown" role="menu">
+                  <button type="button" role="menuitem" onClick={logout}>{t.logout}</button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
