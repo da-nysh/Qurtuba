@@ -6,48 +6,39 @@ const catalogText = {
   en: {
     language: "Interface language",
     eyebrow: "THE QURTUBA LIBRARY",
-    title: "A world of knowledge, within reach.",
     description: "Search the collection by book title, author, or subject.",
     searchLabel: "Search books and authors",
     placeholder: "Search books, authors, subjects...",
-    hint: "Explore books, authors, publishers, and ISBNs",
     loading: "Loading the library collection…",
     loadError: "The library catalog could not be loaded.",
     bookCount: (count) => `${count} ${count === 1 ? "book" : "books"} found`,
     noResults: "No books found. Try another title or author.",
-    searchPrompt: "Enter a title or author to explore the collection.",
     clearSearch: "Clear search",
     footer: "Qurtuba Library · Discover something meaningful.",
   },
   ur: {
     language: "انٹرفیس کی زبان",
     eyebrow: "قرطبہ لائبریری",
-    title: "علم کی دنیا، آپ کی دسترس میں۔",
     description: "کتاب کے عنوان، مصنف یا موضوع سے ذخیرے میں تلاش کریں۔",
     searchLabel: "کتابیں اور مصنفین تلاش کریں",
     placeholder: "کتابیں، مصنفین، موضوعات تلاش کریں...",
-    hint: "کتابیں، مصنفین، ناشرین اور ISBN تلاش کریں",
     loading: "کتابوں کا ذخیرہ لوڈ ہو رہا ہے…",
     loadError: "لائبریری کی فہرست لوڈ نہیں ہو سکی۔",
     bookCount: (count) => `${count} کتابیں ملیں`,
     noResults: "کوئی کتاب نہیں ملی۔ دوسرا عنوان یا مصنف تلاش کریں۔",
-    searchPrompt: "ذخیرے میں تلاش کے لیے عنوان یا مصنف درج کریں۔",
     clearSearch: "تلاش صاف کریں",
     footer: "قرطبہ لائبریری · کچھ بامعنی دریافت کریں۔",
   },
   ar: {
     language: "لغة الواجهة",
     eyebrow: "مكتبة قرطبة",
-    title: "عالم من المعرفة في متناولك.",
     description: "ابحث في المجموعة بعنوان الكتاب أو المؤلف أو الموضوع.",
     searchLabel: "ابحث عن الكتب والمؤلفين",
     placeholder: "ابحث عن الكتب والمؤلفين والموضوعات...",
-    hint: "استكشف الكتب والمؤلفين والناشرين وأرقام ISBN",
     loading: "جارٍ تحميل مجموعة المكتبة…",
     loadError: "تعذّر تحميل فهرس المكتبة.",
     bookCount: (count) => `تم العثور على ${count} كتاب`,
     noResults: "لم يتم العثور على كتب. جرّب عنوانًا أو مؤلفًا آخر.",
-    searchPrompt: "أدخل عنوانًا أو اسم مؤلف لاستكشاف المجموعة.",
     clearSearch: "مسح البحث",
     footer: "مكتبة قرطبة · اكتشف شيئًا ذا معنى.",
   },
@@ -129,9 +120,8 @@ function PublicCatalog() {
         </label>
       </header>
 
-      <section className="public-search-hero" aria-labelledby="public-search-title">
+      <section className="public-search-hero">
         <p className="public-search-eyebrow">{text.eyebrow}</p>
-        <h1 id="public-search-title">{text.title}</h1>
         <p className="public-search-description">{text.description}</p>
         <form className="public-search-form" role="search" onSubmit={(event) => event.preventDefault()}>
           <Search className="public-search-icon" size={21} aria-hidden="true" />
@@ -150,12 +140,11 @@ function PublicCatalog() {
             </button>
           )}
         </form>
-        <p className="public-search-hint">{text.hint}</p>
       </section>
 
       <section className="public-search-results" aria-live="polite" aria-busy={loading}>
-        {loading && <p className="public-search-status">{text.loading}</p>}
-        {!loading && error && <p className="public-search-status" role="alert">{text.loadError}</p>}
+        {loading && <div className="public-search-feedback" role="status">{text.loading}</div>}
+        {!loading && error && <div className="public-search-feedback" role="alert">{text.loadError}</div>}
         {!loading && !error && query.trim() && (
           <>
             <p className="public-results-count">
@@ -187,12 +176,9 @@ function PublicCatalog() {
                 ))}
               </div>
             ) : (
-              <p className="public-search-status">{text.noResults}</p>
+              <div className="public-search-feedback">{text.noResults}</div>
             )}
           </>
-        )}
-        {!loading && !error && !query.trim() && (
-          <p className="public-search-status">{text.searchPrompt}</p>
         )}
       </section>
       <footer className="public-search-footer">{text.footer}</footer>
