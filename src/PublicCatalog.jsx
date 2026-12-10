@@ -16,6 +16,8 @@ const catalogText = {
     searchLabel: "Search books and authors",
     placeholder: "Search books, authors, subjects...",
     recentlyAdded: "Recently added",
+    seeAllBooks: "See all books",
+    backToRecent: "Back to recently added",
     loading: "Loading the library collection…",
     loadError: "The library catalog could not be loaded.",
     bookCount: (count) => `${count} ${count === 1 ? "book" : "books"} found`,
@@ -30,6 +32,8 @@ const catalogText = {
     searchLabel: "کتابیں اور مصنفین تلاش کریں",
     placeholder: "کتابیں، مصنفین، موضوعات تلاش کریں...",
     recentlyAdded: "حال ہی میں شامل کردہ",
+    seeAllBooks: "تمام کتابیں دیکھیں",
+    backToRecent: "حالیہ شامل کردہ کتابوں پر واپس جائیں",
     loading: "کتابوں کا ذخیرہ لوڈ ہو رہا ہے…",
     loadError: "لائبریری کی فہرست لوڈ نہیں ہو سکی۔",
     bookCount: (count) => `${count} کتابیں ملیں`,
@@ -44,6 +48,8 @@ const catalogText = {
     searchLabel: "ابحث عن الكتب والمؤلفين",
     placeholder: "ابحث عن الكتب والمؤلفين والموضوعات...",
     recentlyAdded: "أُضيفت حديثًا",
+    seeAllBooks: "عرض جميع الكتب",
+    backToRecent: "العودة إلى الكتب المضافة حديثًا",
     loading: "جارٍ تحميل مجموعة المكتبة…",
     loadError: "تعذّر تحميل فهرس المكتبة.",
     bookCount: (count) => `تم العثور على ${count} كتاب`,
@@ -56,6 +62,7 @@ const catalogText = {
 function PublicCatalog() {
   const [books, setBooks] = useState([]);
   const [query, setQuery] = useState("");
+  const [showAllBooks, setShowAllBooks] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
@@ -131,6 +138,26 @@ function PublicCatalog() {
     });
   }, [books, query]);
   const recentBooks = useMemo(() => books.slice(0, 4), [books]);
+  const displayedBooks = query.trim() ? results : books;
+  const searchForm = (
+    <form className="public-search-form" role="search" onSubmit={(event) => event.preventDefault()}>
+      <Search className="public-search-icon" size={21} aria-hidden="true" />
+      <label className="visually-hidden" htmlFor="public-catalog-search">{text.searchLabel}</label>
+      <input
+        id="public-catalog-search"
+        type="search"
+        autoComplete="off"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={text.placeholder}
+      />
+      {query && (
+        <button className="public-search-clear" type="button" onClick={() => setQuery("")} aria-label={text.clearSearch}>
+          <X size={18} />
+        </button>
+      )}
+    </form>
+  );
 
   const handleLanguageMenuKeyDown = (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -149,11 +176,12 @@ function PublicCatalog() {
 
   return (
     <main className="public-search-page" dir={language === "en" ? "ltr" : "rtl"}>
-      <header className="public-search-header">
+      <header className={`public-search-header${showAllBooks ? " is-browsing" : ""}`}>
         <a className="public-search-brand" href="/" aria-label="Qurtuba Library home">
           <img src={loginLogo} alt="" />
           <span><strong>Qurtuba</strong><small>Library</small></span>
         </a>
+        {showAllBooks && searchForm}
         <div className={`public-language-select${languageMenuOpen ? " is-open" : ""}`} ref={languageSelectorRef}>
           <Languages size={15} aria-hidden="true" />
           <button
@@ -205,29 +233,15 @@ function PublicCatalog() {
         </div>
       </header>
 
-      <section className="public-search-hero">
-        <p className="public-search-eyebrow">{text.eyebrow}</p>
-        <p className="public-search-description">{text.description}</p>
-        <form className="public-search-form" role="search" onSubmit={(event) => event.preventDefault()}>
-          <Search className="public-search-icon" size={21} aria-hidden="true" />
-          <label className="visually-hidden" htmlFor="public-catalog-search">{text.searchLabel}</label>
-          <input
-            id="public-catalog-search"
-            type="search"
-            autoComplete="off"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={text.placeholder}
-          />
-          {query && (
-            <button className="public-search-clear" type="button" onClick={() => setQuery("")} aria-label={text.clearSearch}>
-              <X size={18} />
-            </button>
-          )}
-        </form>
-      </section>
+      {!showAllBooks && (
+        <section className="public-search-hero">
+          <p className="public-search-eyebrow">{text.eyebrow}</p>
+          <p className="public-search-description">{text.description}</p>
+          {searchForm}
+        </section>
+      )}
 
-      {!loading && !error && !query.trim() && recentBooks.length > 0 && (
+      {!loading && !error && !query.trim() && !showAllBooks && recentBooks.length > 0 && (
         <section className="public-recent" aria-labelledby="public-recent-heading">
           <h2 className="public-recent-heading" id="public-recent-heading">{text.recentlyAdded}</h2>
           <div className="public-recent-grid">
@@ -254,20 +268,36 @@ function PublicCatalog() {
               </article>
             ))}
           </div>
+          <button className="public-see-all-books" type="button" onClick={() => setShowAllBooks(true)}>
+            {text.seeAllBooks}
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
         </section>
       )}
 
       <section className="public-search-results" aria-live="polite" aria-busy={loading}>
         {loading && <div className="public-search-feedback" role="status">{text.loading}</div>}
         {!loading && error && <div className="public-search-feedback" role="alert">{text.loadError}</div>}
-        {!loading && !error && query.trim() && (
+        {!loading && !error && (query.trim() || showAllBooks) && (
           <>
-            <p className="public-results-count">
-              {text.bookCount(results.length)}
-            </p>
-            {results.length ? (
+            <div className="public-results-toolbar">
+              <p className="public-results-count">{text.bookCount(displayedBooks.length)}</p>
+              {showAllBooks && (
+                <button
+                  className="public-back-to-recent"
+                  type="button"
+                  onClick={() => {
+                    setShowAllBooks(false);
+                    setQuery("");
+                  }}
+                >
+                  {text.backToRecent}
+                </button>
+              )}
+            </div>
+            {displayedBooks.length ? (
               <div className="public-book-grid">
-                {results.map((book) => (
+                {displayedBooks.map((book) => (
                   <article className="public-book-card" key={book.id}>
                     <div className="public-book-cover">
                       {book.cover ? (
