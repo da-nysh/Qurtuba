@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createSupabaseStore } from "./supabase-store.js";
-import { clearSessionCookie, createSessionCookie, getSession, verifySiteCredentials } from "./auth.js";
+import { clearSessionCookie, createSessionCookie, getSession, hasValidSession, verifySiteCredentials } from "./auth.js";
 
 const supabaseStore = createSupabaseStore();
 let database = null;
