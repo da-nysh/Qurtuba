@@ -1123,7 +1123,7 @@ h1 { color: #172830; font-size: 25px; letter-spacing: 0; }
   margin: clamp(74px, 15vh, 156px) auto 0;
   text-align: center;
 }
-.public-search-eyebrow { margin: 0 0 14px; color: #d3ae7b; font-size: 11px; font-weight: 700; letter-spacing: .22em; }
+.public-search-eyebrow { display: block; width: min(100%, 340px); max-height: 190px; height: auto; margin: 0 auto 14px; object-fit: contain; }
 .public-search-description { margin: 17px 0 27px; color: #ded8d2; font-size: 15px; }
 .public-search-form {
   display: flex;

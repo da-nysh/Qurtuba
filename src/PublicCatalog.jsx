@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, ChevronDown, Languages, Search, X } from "lucide-react";
 import loginLogo from "./assets/qurtuba-logo.png";
+import calligraphyLogo from "./assets/qurtuba-calligraphy.png";
 
 const languageOptions = [
   { value: "en", label: "English" },
@@ -11,7 +12,6 @@ const languageOptions = [
 const catalogText = {
   en: {
     language: "Interface language",
-    eyebrow: "THE QURTUBA LIBRARY",
     description: "Search the collection by book title, author, or subject.",
     searchLabel: "Search books and authors",
     placeholder: "Search books, authors, subjects...",
@@ -27,7 +27,6 @@ const catalogText = {
   },
   ur: {
     language: "انٹرفیس کی زبان",
-    eyebrow: "قرطبہ لائبریری",
     description: "کتاب کے عنوان، مصنف یا موضوع سے ذخیرے میں تلاش کریں۔",
     searchLabel: "کتابیں اور مصنفین تلاش کریں",
     placeholder: "کتابیں، مصنفین، موضوعات تلاش کریں...",
@@ -43,7 +42,6 @@ const catalogText = {
   },
   ar: {
     language: "لغة الواجهة",
-    eyebrow: "مكتبة قرطبة",
     description: "ابحث في المجموعة بعنوان الكتاب أو المؤلف أو الموضوع.",
     searchLabel: "ابحث عن الكتب والمؤلفين",
     placeholder: "ابحث عن الكتب والمؤلفين والموضوعات...",
@@ -235,7 +233,7 @@ function PublicCatalog() {
 
       {!showAllBooks && (
         <section className="public-search-hero">
-          <p className="public-search-eyebrow">{text.eyebrow}</p>
+          <img className="public-search-eyebrow" src={calligraphyLogo} alt="Qurtuba Library" />
           <p className="public-search-description">{text.description}</p>
           {searchForm}
         </section>
